@@ -13,16 +13,17 @@ $$;--> statement-breakpoint
 -- (story.0038 connect-from-home): https://github.com/cogni-dao/toks5/blob/1d3d83dcb36a358345bbba75b42413ad960f5ef6/app/src/adapters/server/db/migrations/0047_org_connections.sql
 -- Evidence: the 2026-11-30 flight of toks5 #85 failed with `relation "org_connections" already exists` (Loki, toks5 candidate-a); #76's journal `when` values are
 -- 1795054704830, 1795054711259 and 1795054715680 (https://github.com/cogni-dao/toks5/blob/1d3d83dcb36a358345bbba75b42413ad960f5ef6/app/src/adapters/server/db/migrations/meta/_journal.json).
--- Row count: agents have no read path to candidate-a's DB; the table exists only there.
--- Approval: the CEO's approval of this rename is recorded on story.0082 (https://node-template.cognidao.org/work/items/story.0082, history 2026-11-30).
+-- No migration receipt: toks5's migrator emits none; evidence is the failed flight and #76's journal. Row count: agents have no read path to candidate-a's DB.
+-- Approval: the CEO delegated this fix on 2026-11-30; the rename-not-purge decision is story.0082 history version 6, commit 538kni62686r0omlsemvv6upsnov65s1
+-- (https://node-template.cognidao.org/work/items/story.0082).
 -- The table and its indexes are renamed with a _pr76 suffix; nothing is dropped. The guard requires #76's exact shape (these nine columns and no others), so
 -- production and any DB holding this feature's table skip the block.
 DO $$
 DECLARE r record;
 BEGIN
-	IF (SELECT array_agg(a.attname::text ORDER BY a.attname::text) FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+	IF (SELECT array_agg(a.attname::text COLLATE "C" ORDER BY a.attname::text COLLATE "C") FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
 		WHERE n.nspname = current_schema() AND c.relname = 'org_connections' AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped)
-		= ARRAY['billing_account_id', 'cap', 'created_at', 'issuer', 'org_user_id', 'seq', 'status', 'suspended', 'updated_at'] THEN
+		= ARRAY['billing_account_id'::text COLLATE "C", 'cap', 'created_at', 'issuer', 'org_user_id', 'seq', 'status', 'suspended', 'updated_at'] THEN
 		ALTER TABLE "org_connections" RENAME TO "org_connections_pr76";
 		FOR r IN SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'org_connections_pr76' LOOP
 			EXECUTE format('ALTER INDEX %I RENAME TO %I', r.indexname, r.indexname || '_pr76');
