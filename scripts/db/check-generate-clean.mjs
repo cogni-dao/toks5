@@ -120,7 +120,7 @@ function checkLane({ label, config, mig }) {
   // when it cannot resolve the schema module, so reporting "schema TS has drifted"
   // with no further output actively misleads: the real cause is a schema that never
   // loaded, and the usual trigger is an unbuilt workspace package (the doltgres lane
-  // resolves @cogni-dao/knowledge-base through `exports` -> dist, NOT src). Print
+  // resolves the Release-pinned @cogni/knowledge-base through its `exports` -> dist, NOT workspace src). Print
   // the captured output and say so.
   if (newSql.length === 0 && newMeta.length === 0) {
     console.error(
