@@ -40,7 +40,7 @@ Contents: re-exports from `@cogni/knowledge-base` of the 6 syntropy-seed tables 
 }
 ```
 
-**External deps:** `drizzle-orm` and `@cogni/knowledge-base` only.
+**External deps:** `drizzle-orm`, `@cogni/knowledge-base`, and `@cogni/knowledge-store` (satisfies the knowledge-base peer) only.
 
 ## Public Surface
 

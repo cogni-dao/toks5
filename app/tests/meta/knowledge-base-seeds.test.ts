@@ -10,18 +10,17 @@
  * @public
  */
 
+import { createHash } from "node:crypto";
+import { BASE_DOMAIN_SEEDS, BASE_KNOWLEDGE_SEEDS } from "@cogni/knowledge-base";
 import {
 	GOALS_BOOTSTRAP_INSTRUCTION,
 	selectGoverningIndex,
 } from "@cogni/knowledge-store";
-import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
 	renderBundleMarkdown,
 	SESSION_BOOTSTRAP_INVARIANTS,
 } from "@/app/api/v1/cognition/_bundle";
-import { BASE_KNOWLEDGE_SEEDS } from "../../../packages/knowledge-base/src/seeds/base";
-import { BASE_DOMAIN_SEEDS } from "../../../packages/knowledge-base/src/seeds/domains";
 
 describe("knowledge base seeds", () => {
 	it("ships only the universal domain baseline", () => {
