@@ -1539,7 +1539,7 @@ packages:
     resolution: {integrity: sha512-JIpyaboYZeWYlyP0H+OoPPxd6nqueG/CmN6ixBiNFsIDHREevjIf0n0Ohh5gr5C8pEDknzgvz+pIJ8dMhzWIeg==}
 
   '@cogni-dao/ai-tools@https://github.com/cogni-dao/node-template/releases/download/ai-tools-v0.25.0/cogni-dao-ai-tools-0.25.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/ai-tools-v0.25.0/cogni-dao-ai-tools-0.25.0.tgz}
+    resolution: {integrity: sha512-Kbz5N3Mz9hVq2SdsJiXnl2aH2pDSv/S2OZI6GWjc41rAf0UcLddENXFhORYNpKTX2AgHXetFERf6RLQoq2PCGw==, tarball: https://github.com/cogni-dao/node-template/releases/download/ai-tools-v0.25.0/cogni-dao-ai-tools-0.25.0.tgz}
     version: 0.25.0
     peerDependencies:
       '@cogni-dao/knowledge-store': ^0.25.0
@@ -1547,7 +1547,7 @@ packages:
       '@cogni-dao/work-items': ^0.25.0
 
   '@cogni-dao/knowledge-base-ui@https://github.com/cogni-dao/node-template/releases/download/knowledge-base-ui-v0.25.0/cogni-dao-knowledge-base-ui-0.25.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-base-ui-v0.25.0/cogni-dao-knowledge-base-ui-0.25.0.tgz}
+    resolution: {integrity: sha512-OvF+N21r+b1XLBBKxaUC/VnHU3HAK+td02vgRvN9HOf62qKg1VF3K2JthX8i82nH/Y+olNzz1PljYAJinc1bLA==, tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-base-ui-v0.25.0/cogni-dao-knowledge-base-ui-0.25.0.tgz}
     version: 0.25.0
     peerDependencies:
       '@cogni-dao/metrics': ^0.25.0
@@ -1578,17 +1578,17 @@ packages:
         optional: true
 
   '@cogni-dao/knowledge-base@https://github.com/cogni-dao/node-template/releases/download/knowledge-base-v0.7.0/cogni-dao-knowledge-base-0.7.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-base-v0.7.0/cogni-dao-knowledge-base-0.7.0.tgz}
+    resolution: {integrity: sha512-50xKqE8/hOuM4+3MD8cLaMrwcsYPh/barm+X6vU26MI3238pQYfcOyrdGmEeQQ3KCAlK9OBh0dngwEOBfDYwiw==, tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-base-v0.7.0/cogni-dao-knowledge-base-0.7.0.tgz}
     version: 0.7.0
     peerDependencies:
       '@cogni/knowledge-store': '>=0.21.0 <1'
 
   '@cogni-dao/knowledge-store@https://github.com/cogni-dao/node-template/releases/download/knowledge-store-v0.25.0/cogni-dao-knowledge-store-0.25.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-store-v0.25.0/cogni-dao-knowledge-store-0.25.0.tgz}
+    resolution: {integrity: sha512-+6emJM4WH7aNMxIp5sU7ozBVf9WiT/SChUD1NzPXtzkwhQFpshXaRDC28qkJFPGcJMpjZ+hwqHgVUwCfjO0WkA==, tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-store-v0.25.0/cogni-dao-knowledge-store-0.25.0.tgz}
     version: 0.25.0
 
   '@cogni-dao/metrics@https://github.com/cogni-dao/node-template/releases/download/metrics-v0.25.0/cogni-dao-metrics-0.25.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/metrics-v0.25.0/cogni-dao-metrics-0.25.0.tgz}
+    resolution: {integrity: sha512-1rQdTWWIrTEXnUc3hedf6dBMgpGb3Xs1QHg6vE1TOcJ3JUllI/gSSVXNgUciuFaxKwW6NbBWZIIAr7MEfbQhYA==, tarball: https://github.com/cogni-dao/node-template/releases/download/metrics-v0.25.0/cogni-dao-metrics-0.25.0.tgz}
     version: 0.25.0
     peerDependencies:
       drizzle-orm: ^0.44.7
@@ -1605,7 +1605,7 @@ packages:
     hasBin: true
 
   '@cogni-dao/scheduling@https://github.com/cogni-dao/node-template/releases/download/scheduling-v0.2.0/cogni-dao-scheduling-0.2.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/scheduling-v0.2.0/cogni-dao-scheduling-0.2.0.tgz}
+    resolution: {integrity: sha512-KZHl+FkQ4NIFzsPERh5OOoFO8+kezLh/6oAi9ICtCO9FIh69fnkKv3fktKS6MveG2u9toWnuiHg7FuGsXWKOpw==, tarball: https://github.com/cogni-dao/node-template/releases/download/scheduling-v0.2.0/cogni-dao-scheduling-0.2.0.tgz}
     version: 0.2.0
     peerDependencies:
       postgres: ^3.4.5
@@ -1619,7 +1619,7 @@ packages:
     hasBin: true
 
   '@cogni-dao/work-items@https://github.com/cogni-dao/node-template/releases/download/work-items-v0.25.0/cogni-dao-work-items-0.25.0.tgz':
-    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/work-items-v0.25.0/cogni-dao-work-items-0.25.0.tgz}
+    resolution: {integrity: sha512-Md5Qxt+srv/3yoKm6zdNCiHR4+qorg+prZzAqvD7jNK5KrCrV6sRB6+opy5y6YdYCQ4zZPeeIt36MXsMzlkNSA==, tarball: https://github.com/cogni-dao/node-template/releases/download/work-items-v0.25.0/cogni-dao-work-items-0.25.0.tgz}
     version: 0.25.0
 
   '@coinbase/cdp-sdk@1.51.0':
