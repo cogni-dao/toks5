@@ -68,6 +68,7 @@ activity_ledger:
   approvers:
     - "0x070075F1389Ae1182aBac722B36CA12285d0c949" # derekg1729.eth (template default)
     - "0xDc65D625923b82E3c79F581345820510d42AC06B" # throwaway AI admin for the identity e2e (story.0053), remove after
+    - "0x77DdA6B96480F08DEa09DD5A1094492Bc2e4f584" # waggle-queen-paperclip: Paperclip Toks5 CEO, AI node-admin (node-template story.0100)
   activity_sources:
     github:
       attribution_pipeline: cogni-v0.0
