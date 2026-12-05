@@ -29,7 +29,6 @@ const ASK_ALLOWLIST: ReadonlyArray<{ path: string; reason: string }> = [
   { path: "app/(app)/gov/review/page.tsx", reason: "Finish Epoch eligibility hint: the one adminCheck (ONE_ADMIN_CHECK)" },
   { path: "app/_facades/work/items.server.ts", reason: "work-items facade: priority 0/1 through container.nodeAdmin, which is the one adminCheck (ONE_ADMIN_CHECK)" },
   { path: "bootstrap/node-admin-gate.ts", reason: "the roster beneath adminCheck, and the adminCheck-backed NodeAdminAuthority" },
-  { path: "bootstrap/agent-authority.ts", reason: "defines the one adminCheck over bound wallets, and the tool guard" },
   { path: "app/(admin)/admin/payments/money-plane.server.ts", reason: "payments page gate: the one adminCheck (ONE_ADMIN_CHECK)" },
   { path: "app/(app)/layout.tsx", reason: "shows the Admin nav hint: the one adminCheck (ONE_ADMIN_CHECK)" },
   { path: "app/(admin)/layout.tsx", reason: "layout gate: the one adminCheck (ONE_ADMIN_CHECK)" },
@@ -104,6 +103,7 @@ describe("ADMIN_ACTS_IN_ADMIN", () => {
       "bootstrap/node-admin-gate.ts": "the roster authority beneath adminCheck",
       "shared/config/repoSpec.server.ts": "definition, and the isDaoAdmin roster lookup",
       "bootstrap/container.ts": "builds the roster once and hands it to the agent authority",
+      "bootstrap/org-identity.ts": "lists the approvers as DATA in the org statement this node signs (its admins by its own repo-spec); an admin decision still runs the one adminCheck",
     };
     const callers = files.filter((f) => /\b(getLedgerApprovers|createApproversNodeAdminAuthority)\(/.test(code(f.text))).map((f) => f.rel);
     expect(callers.filter((rel) => !(rel in ROSTER_READERS))).toEqual([]);
