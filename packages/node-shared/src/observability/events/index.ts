@@ -95,6 +95,8 @@ export const EVENT_NAMES = {
 	PAYER_SELECTED: "payer.selected",
 	/** This node's AI asked a configured remote node for one permission (story.0038): alias, scope, httpStatus. Never a token. */
 	SERVICE_LINK_ASKED: "service_link.asked",
+	/** This node's AI called a configured remote node's chat completions (story.0080): alias, model, httpStatus, outcome, errorCode. Never a token or body. */
+	SERVICE_LINK_COMPLETED: "service_link.completed",
 	/** A remote knowledge read was signed and sent (story.0038): alias, op, outcome. Never a token or a body. */
 	REMOTE_KNOWLEDGE_READ: "remote_knowledge.read",
 	/** revocable agent keys (task.0070): upgraded / rotated (a pending key issued), confirmed, revoked, refused. Carry userId and credentialId, never a key or hash. */

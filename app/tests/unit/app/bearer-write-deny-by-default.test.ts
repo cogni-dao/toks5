@@ -159,6 +159,7 @@ describe("DENY_BY_DEFAULT: every bearer-capable write route declares a door, an 
       expect(declaredByDoor.has(e.routeId) || e.routeId in OPEN_BY_DESIGN_ROUTES, e.routeId).toBe(false);
     }
     expect(capable.filter((e) => e.bearerWrite).map((e) => e.routeId).sort()).toEqual([
+      "admin.service-links.complete",
       "agent.credentials.upgrade",
       "ai.chat",
       "ai.threads.delete",
