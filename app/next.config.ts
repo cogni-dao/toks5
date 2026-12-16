@@ -80,9 +80,10 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    // Enable server-side source maps so production stack traces are readable.
+    // Enable server-side source maps only in production so `next dev` stops
+    // holding full monorepo SSR sourcemaps in Turbopack RAM.
     // Does NOT expose maps to the browser (productionBrowserSourceMaps defaults to false).
-    serverSourceMaps: true,
+    serverSourceMaps: process.env.NODE_ENV === "production",
   },
 };
 

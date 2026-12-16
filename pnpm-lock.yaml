@@ -25,8 +25,8 @@ importers:
         version: https://github.com/cogni-dao/node-template/releases/download/work-items-v0.25.0/cogni-dao-work-items-0.25.0.tgz
     devDependencies:
       '@cogni/local-dev':
-        specifier: https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.2/cogni-dao-local-dev-0.1.2.tgz
-        version: '@cogni-dao/local-dev@https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.2/cogni-dao-local-dev-0.1.2.tgz'
+        specifier: https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.4/cogni-dao-local-dev-0.1.4.tgz
+        version: '@cogni-dao/local-dev@https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.4/cogni-dao-local-dev-0.1.4.tgz'
       '@cogni/node-declarations':
         specifier: https://github.com/cogni-dao/node-template/releases/download/node-declarations-v0.1.0/cogni-dao-node-declarations-0.1.0.tgz
         version: '@cogni-dao/node-declarations@https://github.com/cogni-dao/node-template/releases/download/node-declarations-v0.1.0/cogni-dao-node-declarations-0.1.0.tgz'
@@ -1500,6 +1500,11 @@ packages:
     resolution: {integrity: sha512-+6emJM4WH7aNMxIp5sU7ozBVf9WiT/SChUD1NzPXtzkwhQFpshXaRDC28qkJFPGcJMpjZ+hwqHgVUwCfjO0WkA==, tarball: https://github.com/cogni-dao/node-template/releases/download/knowledge-store-v0.25.0/cogni-dao-knowledge-store-0.25.0.tgz}
     version: 0.25.0
 
+  '@cogni-dao/local-dev@https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.4/cogni-dao-local-dev-0.1.4.tgz':
+    resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.4/cogni-dao-local-dev-0.1.4.tgz}
+    version: 0.1.4
+    hasBin: true
+
   '@cogni-dao/metrics@https://github.com/cogni-dao/node-template/releases/download/metrics-v0.25.0/cogni-dao-metrics-0.25.0.tgz':
     resolution: {integrity: sha512-1rQdTWWIrTEXnUc3hedf6dBMgpGb3Xs1QHg6vE1TOcJ3JUllI/gSSVXNgUciuFaxKwW6NbBWZIIAr7MEfbQhYA==, tarball: https://github.com/cogni-dao/node-template/releases/download/metrics-v0.25.0/cogni-dao-metrics-0.25.0.tgz}
     version: 0.25.0
@@ -1511,11 +1516,6 @@ packages:
         optional: true
       postgres:
         optional: true
-
-  '@cogni-dao/local-dev@https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.2/cogni-dao-local-dev-0.1.2.tgz':
-    resolution: {integrity: sha512-xvCr4nH7a2w0JWOaV0rA9ns5s33gMWlTgF/bAKorPLExxlP/VcZzkuknU5JwNRBn4PkC1hx68shau9flwBqpvg==, tarball: https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.2/cogni-dao-local-dev-0.1.2.tgz}
-    version: 0.1.2
-    hasBin: true
 
   '@cogni-dao/node-declarations@https://github.com/cogni-dao/node-template/releases/download/node-declarations-v0.1.0/cogni-dao-node-declarations-0.1.0.tgz':
     resolution: {tarball: https://github.com/cogni-dao/node-template/releases/download/node-declarations-v0.1.0/cogni-dao-node-declarations-0.1.0.tgz}
@@ -10185,18 +10185,18 @@ snapshots:
       postgres: 3.4.9
       zod: 4.4.3
 
+  '@cogni-dao/local-dev@https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.4/cogni-dao-local-dev-0.1.4.tgz':
+    dependencies:
+      esbuild: 0.25.12
+      postgres: 3.4.9
+      yaml: 2.9.0
+
   '@cogni-dao/metrics@https://github.com/cogni-dao/node-template/releases/download/metrics-v0.25.0/cogni-dao-metrics-0.25.0.tgz(drizzle-orm@0.44.7(@opentelemetry/api@1.9.1)(@types/pg@8.15.5)(pg@8.23.1)(postgres@3.4.9))(postgres@3.4.9)':
     dependencies:
       zod: 4.4.3
     optionalDependencies:
       drizzle-orm: 0.44.7(@opentelemetry/api@1.9.1)(@types/pg@8.15.5)(pg@8.23.1)(postgres@3.4.9)
       postgres: 3.4.9
-
-  '@cogni-dao/local-dev@https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.2/cogni-dao-local-dev-0.1.2.tgz':
-    dependencies:
-      esbuild: 0.25.12
-      postgres: 3.4.9
-      yaml: 2.9.0
 
   '@cogni-dao/node-declarations@https://github.com/cogni-dao/node-template/releases/download/node-declarations-v0.1.0/cogni-dao-node-declarations-0.1.0.tgz':
     dependencies:
