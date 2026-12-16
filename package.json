@@ -26,6 +26,8 @@
 		"check": "pnpm check:workflow && pnpm packages:build && pnpm db:check && pnpm typecheck && pnpm test:ci",
 		"validate:work-ladder": "node scripts/validate/work-ladder-walk.mjs",
 		"dev:stack": "cogni-local-dev stack",
+		"dev:down": "cogni-local-dev down",
+		"dev:status": "cogni-local-dev status",
 		"dev:preflight": "cogni-local-dev check",
 		"dev:verify": "cogni-local-dev verify",
 		"langgraph:dev": "cogni-local-dev graph",
@@ -49,7 +51,7 @@
 		}
 	},
 	"devDependencies": {
-		"@cogni/local-dev": "https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.2/cogni-dao-local-dev-0.1.2.tgz",
+		"@cogni/local-dev": "https://github.com/cogni-dao/node-template/releases/download/local-dev-v0.1.4/cogni-dao-local-dev-0.1.4.tgz",
 		"@cogni/node-declarations": "https://github.com/cogni-dao/node-template/releases/download/node-declarations-v0.1.0/cogni-dao-node-declarations-0.1.0.tgz",
 		"@playwright/test": "^1.56.1",
 		"@types/node": "^22",
