@@ -10,9 +10,12 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { DEFERRED_WRITE_ROUTES, NO_ROUTE_TWIN, OPEN_BY_DESIGN_ROUTES, ROUTE_ONLY_CAPABILITIES, SAME_DOOR_ROUTES } from "@cogni/agent-grants";
+import { composeAgentRoutes, DEFERRED_WRITE_ROUTES, OPEN_BY_DESIGN_ROUTES } from "@cogni/agent-grants";
 import { CORE_TOOL_BUNDLE, VCS_TOOL_BUNDLE } from "@cogni/ai-tools";
 import { describe, expect, it } from "vitest";
+
+// The package baseline's routes (this node declares no extension routes).
+const { sameDoorRoutes: SAME_DOOR_ROUTES, routeOnlyCapabilities: ROUTE_ONLY_CAPABILITIES, noRouteTwin: NO_ROUTE_TWIN } = composeAgentRoutes();
 
 const API = resolve(__dirname, "../../../src/app/api");
 function routeFiles(dir: string): string[] {

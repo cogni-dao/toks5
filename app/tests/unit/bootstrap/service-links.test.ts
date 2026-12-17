@@ -72,4 +72,91 @@ describe("service links", () => {
     expect(links.targets).toEqual([]);
     await expect(links.remoteKnowledge.get("toks5", "k1")).rejects.toMatchObject({ code: "unknown_alias" });
   });
+
+  it("complete signs as node-ai with scope ai:chat and returns parsed content and graph_name", async () => {
+    const s = signer();
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }), { status: 200 });
+    }) as typeof fetch;
+    const links = createServiceLinks({ targets: TARGETS, signer: async () => s.signer, log, fetchImpl });
+    const res = await links.complete("toks5", {
+      model: "deepseek-v4-flash",
+      graphName: "langgraph:cogni",
+      messages: [{ role: "user", content: "Reply OK" }],
+    });
+    expect(res).toEqual({
+      ok: true,
+      alias: "toks5",
+      model: "deepseek-v4-flash",
+      httpStatus: 200,
+      content: "OK",
+      errorCode: null,
+    });
+    expect(s.authorizationHeader).toHaveBeenCalledWith({ service: "node-ai", audienceNodeId: "node-toks5", scope: "ai:chat" });
+    expect(calls[0]?.url).toBe("https://toks5.example.org/api/v1/chat/completions");
+    expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
+      model: "deepseek-v4-flash",
+      graph_name: "langgraph:cogni",
+      messages: [{ role: "user", content: "Reply OK" }],
+      stream: false,
+    });
+  });
+
+  it("complete reports target refusal codes (429 insufficient_quota, 403 org_suspended) and refuses unknown/unsigned/unreachable", async () => {
+    const s = signer();
+    const quotaLinks = createServiceLinks({
+      targets: TARGETS,
+      signer: async () => s.signer,
+      log,
+      fetchImpl: (async () => new Response(JSON.stringify({ error: { type: "insufficient_quota", code: null } }), { status: 429 })) as typeof fetch,
+    });
+    expect(await quotaLinks.complete("toks5", { model: "deepseek-v3.2", messages: [{ role: "user", content: "hi" }] })).toEqual({
+      ok: true,
+      alias: "toks5",
+      model: "deepseek-v3.2",
+      httpStatus: 429,
+      content: null,
+      errorCode: "insufficient_quota",
+    });
+
+    const suspendedLinks = createServiceLinks({
+      targets: TARGETS,
+      signer: async () => s.signer,
+      log,
+      fetchImpl: (async () => new Response(JSON.stringify({ error: { code: "org_suspended" } }), { status: 403 })) as typeof fetch,
+    });
+    expect(await suspendedLinks.complete("toks5", { model: "deepseek-v4-flash", messages: [{ role: "user", content: "hi" }] })).toEqual({
+      ok: true,
+      alias: "toks5",
+      model: "deepseek-v4-flash",
+      httpStatus: 403,
+      content: null,
+      errorCode: "org_suspended",
+    });
+
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const unsigned = createServiceLinks({ targets: TARGETS, signer: async () => null, log, fetchImpl });
+    expect(await unsigned.complete("nope", { model: "m", messages: [{ role: "user", content: "hi" }] })).toEqual({
+      ok: false,
+      reason: "unknown_alias",
+    });
+    expect(await unsigned.complete("toks5", { model: "m", messages: [{ role: "user", content: "hi" }] })).toEqual({
+      ok: false,
+      reason: "no_signer",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    const broken = createServiceLinks({
+      targets: TARGETS,
+      signer: async () => s.signer,
+      log,
+      fetchImpl: (async () => Promise.reject(new TypeError("net"))) as typeof fetch,
+    });
+    expect(await broken.complete("toks5", { model: "m", messages: [{ role: "user", content: "hi" }] })).toEqual({
+      ok: false,
+      reason: "unreachable",
+    });
+  });
 });

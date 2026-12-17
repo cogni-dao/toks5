@@ -337,6 +337,27 @@
       "when": 1795660098695,
       "tag": "0047_tricky_gressill",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796025582513,
+      "tag": "0048_agent_roles_account_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796025591707,
+      "tag": "0049_drop_agent_roles_live_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796025621683,
+      "tag": "0050_org_accounts",
+      "breakpoints": true
     }
   ]
 }

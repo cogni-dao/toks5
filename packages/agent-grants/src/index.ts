@@ -52,17 +52,19 @@ export {
   type TerminalDenial,
   ToolAuthorityError,
 } from "./guard";
+export { addOnly, type Contribution } from "./add-only";
 export {
+  type AgentRoutes,
   authorizeCaller,
   type BearerWriteInput,
   bearerWriteRefusal,
   type CallerInput,
+  type ComposedRoutes,
+  composeAgentRoutes,
   DEFERRED_WRITE_ROUTES,
-  NO_ROUTE_TWIN,
   OPEN_BY_DESIGN_ROUTES,
-  ROUTE_ONLY_CAPABILITIES,
+  type RouteOnlyCapability,
   SAFE_METHODS,
-  SAME_DOOR_ROUTES,
   type SameDoorRoute,
 } from "./same-door";
 export { agentNameKey, hasHiddenCharacters } from "./names";
@@ -86,7 +88,13 @@ export {
   type RunPayerDeps,
   selectRunPayer,
 } from "./payer";
-export { type PrincipalKind, principalKindOf, writeExternalPrincipal } from "./principals";
+export {
+  classifyPrincipal,
+  type PrincipalClass,
+  type PrincipalKind,
+  principalKindOf,
+  writeExternalPrincipal,
+} from "./principals";
 export {
   AgentRolesError,
   type AskOutcome,
@@ -130,3 +138,10 @@ export type {
   ToolRequires,
   WithStore,
 } from "./types";
+export {
+  INTERNAL_AGENT_PRINCIPALS,
+  NODE_AI_PRINCIPAL_SLUG,
+  NODE_AI_PRINCIPAL_USER_ID,
+  PRIORITIZER_PRINCIPAL_SLUG,
+  PRIORITIZER_PRINCIPAL_USER_ID,
+} from "./internal-principals";

@@ -11,9 +11,9 @@
  *   - NO_DATE_PARAMETERS: a timestamp is written with `now()`, SQL interval arithmetic or an ISO string, never a JS Date. The node's client is drizzle's postgres.js
  *     client, which replaces the timestamp serializers; timestamps read back as strings too (`iso()` accepts both).
  *   - RESOURCE_SPLIT (R1): every node-plane statement names `resource = 'node'`; every account statement names `resource = 'account'`.
- *     The expand-phase live index stays (principal, scope), so one open row exists per AI and scope.
+ *     The live index is `(principal, scope, coalesce(account_id, ''))`, so one live row exists per (AI, scope, account).
  *   - ACCOUNT_LIVE (R1, R14, durable): an account row is live when approved, unrevoked and (`expires_at` is null, i.e. until Off, or in the future); expired is read, and an expired live
- *     row is closed (`revoked_at = now()`) before an ask or a direct On on the same (AI, scope), so the old index frees.
+ *     row is closed (`revoked_at = now()`) before an ask or a direct On on the same `(AI, scope)` pending/expired slot.
  *   - The decision statements carry the owner join themselves (`billing_accounts.owner_user_id = approver`), so a caller cannot widen them.
  *   - ORG_DECISION_SQL (story.0038 phase 2): an org's owners are read from its owner source at decision time, so the `...OnOrg` statements cannot join them; `canApprove` with `owners` is the
  *     gate and each statement pins the write to one account whose owner user is an `org` principal. The human-owned statements above are unchanged.
@@ -36,6 +36,31 @@ export type SqlTag = (
 ) => PromiseLike<ReadonlyArray<Record<string, unknown>>>;
 
 const str = (value: unknown): string | null => (typeof value === "string" ? value : null);
+/**
+ * Approving an ask onto an account where the same AI already holds a live row for that scope hits `agent_roles_live_account_unique`. That is "nothing to approve" (the ask stays
+ * pending, the caller answers `false`), never a 503. Any other error is still an error.
+ */
+const liveRowAlreadyExists = (error: unknown): null => {
+  const e = error as { code?: unknown; constraint_name?: unknown; constraint?: unknown };
+  const name = e?.constraint_name ?? e?.constraint;
+  if (e?.code === "23505" && name === "agent_roles_live_account_unique") return null;
+  throw error;
+};
+
+type SqlTagWithSavepoint = SqlTag & {
+  savepoint?: <T>(fn: (tx: SqlTag) => Promise<T> | T) => Promise<T>;
+};
+
+/**
+ * Isolates `liveRowAlreadyExists` against `postgres.js` transactions: inside `sql.begin(tx)`, a query error marks `tx` aborted and rethrows `uncaughtError` at commit even when caught by `.then(..., onRejected)`. Using `tx.savepoint` when available rolls back only the savepoint on a concurrent race.
+ */
+const runSafeAccountApprove = async (sql: SqlTag, query: (qSql: SqlTag) => ReturnType<SqlTag>): Promise<boolean> => {
+  const spSql = sql as SqlTagWithSavepoint;
+  const rows = await (typeof spSql.savepoint === "function"
+    ? spSql.savepoint((sp) => Promise.resolve(query(sp))).then((result) => result, liveRowAlreadyExists)
+    : query(sql).then((result) => result, liveRowAlreadyExists));
+  return rows !== null && rows.length > 0;
+};
 /** An ISO timestamp, whether the driver hands back a Date or its text form. */
 const iso = (value: unknown): string => {
   const date = value instanceof Date ? value : typeof value === "string" ? new Date(value) : null;
@@ -246,7 +271,7 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
       await closeExpired(principalUserId, scope);
       const open = await sql`
         SELECT id, approved_by FROM agent_roles
-        WHERE principal_user_id = ${principalUserId} AND scope = ${scope} AND revoked_at IS NULL LIMIT 1`;
+        WHERE principal_user_id = ${principalUserId} AND scope = ${scope} AND account_id IS NULL AND revoked_at IS NULL LIMIT 1`;
       if (open[0]) {
         if (open[0].approved_by) return "granted";
         // A re-ask rotates the link: the agent always gets a working link, and the old one stops working.
@@ -265,7 +290,7 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
       const inserted = await sql`
         INSERT INTO agent_roles (principal_user_id, scope, approved_by, requested_by, resource, link_hash, link_expires_at)
         VALUES (${principalUserId}, ${scope}, NULL, ${principalUserId}, ${resource}, ${link.hash}, ${linkEnds})
-        ON CONFLICT (principal_user_id, scope) WHERE revoked_at IS NULL DO NOTHING
+        ON CONFLICT DO NOTHING
         RETURNING id`;
       if (inserted.length > 0) return "created";
       // A concurrent ask took the open slot between our read and our insert. Whatever we answer, the link we hand back must be stored: rotate it
@@ -279,7 +304,7 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
       if (rotated.length > 0) return "pending";
       const live = await sql`
         SELECT 1 AS ok FROM agent_roles
-        WHERE principal_user_id = ${principalUserId} AND scope = ${scope} AND approved_by IS NOT NULL AND revoked_at IS NULL LIMIT 1`;
+        WHERE principal_user_id = ${principalUserId} AND scope = ${scope} AND account_id IS NULL AND approved_by IS NOT NULL AND revoked_at IS NULL LIMIT 1`;
       if (live.length > 0) return "granted";
       throw new Error("ask_raced");
     },
@@ -312,7 +337,7 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
         SELECT ${principalUserId}, ${scope}, ${approvedBy}, now(), 'node'
         WHERE EXISTS (SELECT 1 FROM agent_principals ap WHERE ap.user_id = ${principalUserId} AND ap.kind = 'internal')
           AND ${principalUserId} <> ${approvedBy}
-        ON CONFLICT (principal_user_id, scope) WHERE revoked_at IS NULL DO NOTHING
+        ON CONFLICT DO NOTHING
         RETURNING id`;
       return rows.length > 0;
     },
@@ -356,7 +381,8 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
     },
     async approveAccountByLink({ linkHash, approvedBy }) {
       // ONE statement: the owner join (billing_accounts.owner_user_id = approver) is what makes the row name an account the approver owns.
-      const rows = await sql`
+      // `NOT EXISTS` leaves a duplicate pending ask untouched cleanly inside `sql.begin(...)`; `runSafeAccountApprove` isolates concurrent `23505` races.
+      return runSafeAccountApprove(sql, (qSql) => qSql`
         UPDATE agent_roles r
         SET approved_by = ${approvedBy}, granted_at = now(), account_id = b.id,
             expires_at = NULL,
@@ -366,8 +392,14 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
           AND r.approved_by IS NULL AND r.revoked_at IS NULL
           AND r.link_consumed_at IS NULL AND r.link_expires_at > now()
           AND b.owner_user_id = ${approvedBy} AND r.principal_user_id <> ${approvedBy}
-        RETURNING r.id`;
-      return rows.length > 0;
+          AND NOT EXISTS (
+            SELECT 1 FROM agent_roles live
+            WHERE live.principal_user_id = r.principal_user_id
+              AND live.scope = r.scope
+              AND live.account_id = b.id
+              AND live.revoked_at IS NULL
+          )
+        RETURNING r.id`);
     },
     async denyAccountByLink({ linkHash, deniedBy }) {
       const rows = await sql`
@@ -391,7 +423,7 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
         WHERE b.owner_user_id = ${approvedBy}
           AND ${principalUserId} <> ${approvedBy}
           AND EXISTS (SELECT 1 FROM agent_principals ap WHERE ap.user_id = ${principalUserId} AND ap.kind = 'internal')
-        ON CONFLICT (principal_user_id, scope) WHERE revoked_at IS NULL DO NOTHING
+        ON CONFLICT DO NOTHING
         RETURNING id`;
       return rows.length > 0;
     },
@@ -415,7 +447,7 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
     async approveAccountByLinkOnOrg({ linkHash, approvedBy, accountId }) {
       // ORG_DECISION_SQL: the owner list lives in the owner source, so `canApprove` (with `owners`) already said yes; this statement pins the row to ONE account
       // whose owner user is an org (never a person's account), and keeps the same link, self-approval and single-use rules as `approveAccountByLink`.
-      const rows = await sql`
+      return runSafeAccountApprove(sql, (qSql) => qSql`
         UPDATE agent_roles r
         SET approved_by = ${approvedBy}, granted_at = now(), account_id = b.id,
             expires_at = NULL,
@@ -426,8 +458,14 @@ export function createPostgresAgentGrantsStore(sql: SqlTag): AgentGrantsStore {
           AND r.link_consumed_at IS NULL AND r.link_expires_at > now()
           AND b.id = ${accountId} AND r.principal_user_id <> ${approvedBy}
           AND EXISTS (SELECT 1 FROM agent_principals p WHERE p.user_id = b.owner_user_id AND p.kind = 'org')
-        RETURNING r.id`;
-      return rows.length > 0;
+          AND NOT EXISTS (
+            SELECT 1 FROM agent_roles live
+            WHERE live.principal_user_id = r.principal_user_id
+              AND live.scope = r.scope
+              AND live.account_id = b.id
+              AND live.revoked_at IS NULL
+          )
+        RETURNING r.id`);
     },
     async denyAccountByLinkOnOrg({ linkHash, deniedBy, accountId }) {
       const rows = await sql`

@@ -30,11 +30,23 @@ import type { Logger } from "pino";
 import { EVENT_NAMES } from "@/shared/observability";
 
 const ASK_TIMEOUT_MS = 10_000;
-const MAX_ASK_BODY_BYTES = 64 * 1024;
+const COMPLETE_TIMEOUT_MS = 30_000;
+const MAX_RESPONSE_BODY_BYTES = 64 * 1024;
 const ENROLLMENT_PATH = "/api/v1/public/agent/service-enrollments";
+const CHAT_COMPLETIONS_PATH = "/api/v1/chat/completions";
 
 export type ServiceLinkAskResult =
   | { readonly ok: true; readonly alias: string; readonly status: "pending" | "granted" | null; readonly httpStatus: number }
+  | { readonly ok: false; readonly reason: "unknown_alias" | "no_signer" | "unreachable" };
+
+export interface ServiceLinkCompleteInput {
+  readonly model: string;
+  readonly graphName?: string;
+  readonly messages: ReadonlyArray<{ readonly role: "system" | "user" | "assistant"; readonly content: string }>;
+}
+
+export type ServiceLinkCompleteResult =
+  | { readonly ok: true; readonly alias: string; readonly model: string; readonly httpStatus: number; readonly content: string | null; readonly errorCode: string | null }
   | { readonly ok: false; readonly reason: "unknown_alias" | "no_signer" | "unreachable" };
 
 export interface ServiceLinks {
@@ -43,6 +55,21 @@ export interface ServiceLinks {
   readonly remoteKnowledge: RemoteKnowledgeCapability;
   /** This node's AI asks the target for one permission. The target's admin decides; nothing is granted here. */
   ask(alias: string, scope: string): Promise<ServiceLinkAskResult>;
+  /** This node's AI sends a signed completion request (`scope: "ai:chat"`) to a configured target. */
+  complete(alias: string, input: ServiceLinkCompleteInput): Promise<ServiceLinkCompleteResult>;
+}
+
+async function readJsonCapped(response: Response): Promise<unknown> {
+  try {
+    const text = await readBodyCapped(response, MAX_RESPONSE_BODY_BYTES);
+    return text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    return null;
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
 export function createServiceLinks(deps: {
@@ -63,6 +90,36 @@ export function createServiceLinks(deps: {
     return signer.authorizationHeader({ service: REMOTE_KNOWLEDGE_SERVICE, audienceNodeId: target.nodeId, scope });
   };
   const transport = createRemoteKnowledgeTransport({ targets, authorize, fetchImpl: doFetch });
+
+  const postSigned = async (
+    alias: string,
+    path: string,
+    scope: string,
+    body: unknown,
+    timeoutMs: number
+  ): Promise<{ readonly ok: true; readonly response: Response } | { readonly ok: false; readonly reason: "unknown_alias" | "no_signer" | "unreachable" }> => {
+    const target = byAlias.get(alias);
+    if (!target) return { ok: false, reason: "unknown_alias" };
+    const signer = await deps.signer();
+    if (!signer) return { ok: false, reason: "no_signer" };
+    try {
+      const authorization = await signer.authorizationHeader({
+        service: REMOTE_KNOWLEDGE_SERVICE,
+        audienceNodeId: target.nodeId,
+        scope,
+      });
+      const response = await doFetch(new URL(path, target.origin).href, {
+        method: "POST",
+        headers: { accept: "application/json", "content-type": "application/json", authorization },
+        body: JSON.stringify(body),
+        redirect: "manual",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      return { ok: true, response };
+    } catch {
+      return { ok: false, reason: "unreachable" };
+    }
+  };
 
   const logged = async <T>(alias: string, op: string, call: () => Promise<T>): Promise<T> => {
     try {
@@ -87,37 +144,18 @@ export function createServiceLinks(deps: {
     targets,
     remoteKnowledge,
     async ask(alias, scope) {
-      const target = byAlias.get(alias);
-      if (!target) return { ok: false, reason: "unknown_alias" };
-      const signer = await deps.signer();
-      if (!signer) return { ok: false, reason: "no_signer" };
-      let response: Response;
-      try {
-        const authorization = await signer.authorizationHeader({
-          service: REMOTE_KNOWLEDGE_SERVICE,
-          audienceNodeId: target.nodeId,
-          scope,
-        });
-        response = await doFetch(new URL(ENROLLMENT_PATH, target.origin).href, {
-          method: "POST",
-          headers: { accept: "application/json", "content-type": "application/json", authorization },
-          body: JSON.stringify({ scope }),
-          redirect: "manual",
-          signal: AbortSignal.timeout(ASK_TIMEOUT_MS),
-        });
-      } catch {
-        deps.log.warn({ event: EVENT_NAMES.SERVICE_LINK_ASKED, alias, scope, outcome: "unreachable" }, EVENT_NAMES.SERVICE_LINK_ASKED);
-        return { ok: false, reason: "unreachable" };
+      const sent = await postSigned(alias, ENROLLMENT_PATH, scope, { scope }, ASK_TIMEOUT_MS);
+      if (!sent.ok) {
+        if (sent.reason === "unreachable") {
+          deps.log.warn({ event: EVENT_NAMES.SERVICE_LINK_ASKED, alias, scope, outcome: "unreachable" }, EVENT_NAMES.SERVICE_LINK_ASKED);
+        }
+        return sent;
       }
+      const { response } = sent;
       let status: "pending" | "granted" | null = null;
       if (response.ok) {
-        try {
-          const text = await readBodyCapped(response, MAX_ASK_BODY_BYTES);
-          const parsed = JSON.parse(text ?? "{}") as { status?: unknown };
-          if (parsed.status === "pending" || parsed.status === "granted") status = parsed.status;
-        } catch {
-          status = null;
-        }
+        const parsed = asRecord(await readJsonCapped(response));
+        if (parsed?.status === "pending" || parsed?.status === "granted") status = parsed.status;
       } else {
         await response.body?.cancel().catch(() => undefined);
       }
@@ -126,6 +164,49 @@ export function createServiceLinks(deps: {
         EVENT_NAMES.SERVICE_LINK_ASKED
       );
       return { ok: true, alias, status, httpStatus: response.status };
+    },
+    async complete(alias, input) {
+      const payload = {
+        model: input.model,
+        messages: input.messages,
+        stream: false,
+        ...(input.graphName ? { graph_name: input.graphName } : {}),
+      };
+      const sent = await postSigned(alias, CHAT_COMPLETIONS_PATH, "ai:chat", payload, COMPLETE_TIMEOUT_MS);
+      if (!sent.ok) {
+        if (sent.reason === "unreachable") {
+          deps.log.warn(
+            { event: EVENT_NAMES.SERVICE_LINK_COMPLETED, alias, model: input.model, outcome: "unreachable" },
+            EVENT_NAMES.SERVICE_LINK_COMPLETED
+          );
+        }
+        return sent;
+      }
+      const { response } = sent;
+      const body = asRecord(await readJsonCapped(response));
+      let content: string | null = null;
+      let errorCode: string | null = null;
+      if (response.ok) {
+        const choices = Array.isArray(body?.choices) ? body.choices : [];
+        const msg = asRecord(asRecord(choices[0])?.message);
+        if (typeof msg?.content === "string") content = msg.content;
+      } else {
+        const err = asRecord(body?.error);
+        const rawCode = err?.code ?? err?.type ?? body?.code ?? body?.error;
+        if (typeof rawCode === "string" && rawCode.length > 0) errorCode = rawCode;
+      }
+      deps.log.info(
+        {
+          event: EVENT_NAMES.SERVICE_LINK_COMPLETED,
+          alias,
+          model: input.model,
+          httpStatus: response.status,
+          outcome: response.ok ? "ok" : "refused",
+          errorCode,
+        },
+        EVENT_NAMES.SERVICE_LINK_COMPLETED
+      );
+      return { ok: true, alias, model: input.model, httpStatus: response.status, content, errorCode };
     },
   };
 }
