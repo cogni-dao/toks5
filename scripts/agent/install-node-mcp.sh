@@ -102,12 +102,16 @@ function stripCogninodeToml(raw) {
   const kept = [];
   let skipping = false;
   for (const line of lines) {
-    const header = line.match(/^\s*\[([^\]]+)\]\s*$/);
+    const header = line.match(/^\s*\[\[?([^\]]+?)\]\]?\s*(?:#.*)?$/);
     if (header) {
-      const tableName = header[1].trim();
+      const normalized = header[1]
+        .trim()
+        .split(".")
+        .map((seg) => seg.trim().replace(/^(['"])(.*)\1$/, "$2"))
+        .join(".");
       skipping =
-        tableName === "mcp_servers.cogni-node" ||
-        tableName.startsWith("mcp_servers.cogni-node.");
+        normalized === "mcp_servers.cogni-node" ||
+        normalized.startsWith("mcp_servers.cogni-node.");
     }
     if (!skipping) kept.push(line);
   }
