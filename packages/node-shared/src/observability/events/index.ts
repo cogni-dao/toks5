@@ -59,6 +59,9 @@ export const EVENT_NAMES = {
 	ADAPTER_WORK_ITEMS_PR_REPO_UNPINNED: "adapter.work_items.pr_repo_unpinned",
 	ADAPTER_WORK_ITEMS_PR_REPO_IGNORED: "adapter.work_items.pr_repo_ignored",
 	KNOWLEDGE_HISTORY_READ: "knowledge.history_read",
+	KNOWLEDGE_CONTRIBUTIONS_DIFF_PARITY: "knowledge.contributions.diff_parity",
+	KNOWLEDGE_CONTRIBUTIONS_DIFF_PARITY_FAILED:
+		"knowledge.contributions.diff_parity_failed",
 	// Whole-graph read (task.0059): one terminal event per read, counts and bytes only.
 	KNOWLEDGE_GRAPH_READ: "knowledge.graph_read",
 	// AI Domain - Server

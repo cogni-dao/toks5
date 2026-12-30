@@ -47,6 +47,7 @@ import {
 import {
 	ContributionAppendCommitRequestSchema,
 	ContributionCloseRequestSchema,
+	ContributionDiffResponseSchema,
 	ContributionMergeRequestSchema,
 	ContributionsCreateRequestSchema,
 	ContributionsListQuerySchema,
@@ -56,6 +57,7 @@ import type { SessionUser } from "@cogni/node-shared";
 import { NextResponse } from "next/server";
 
 import { getContainer } from "@/bootstrap/container";
+import { EVENT_NAMES } from "@/shared/observability";
 
 function service() {
 	const svc = getContainer().knowledgeContributionService;
@@ -123,7 +125,10 @@ function mapError(e: unknown): NextResponse {
 	if (e instanceof ContributionStateError)
 		return NextResponse.json({ error: e.message }, { status: 409 });
 	if (e instanceof ContributionConflictError)
-		return NextResponse.json({ error: e.message }, { status: 409 });
+		return NextResponse.json(
+			{ error: e.message, ...(e.code ? { code: e.code } : {}) },
+			{ status: 409 },
+		);
 	if (e instanceof ContributionQuotaError)
 		return NextResponse.json({ error: e.message }, { status: 429 });
 	if (e instanceof DomainNotRegisteredError)
@@ -159,7 +164,11 @@ function mapError(e: unknown): NextResponse {
 		);
 	if (e instanceof KnowledgeGateError)
 		return NextResponse.json(
-			{ error: "knowledge gate rejected write", issues: e.errors },
+			{
+				error: "knowledge gate rejected write",
+				code: "knowledge_gate_failed",
+				issues: e.errors,
+			},
 			{ status: 400 },
 		);
 	throw e;
@@ -408,14 +417,18 @@ export async function handleListCommits(
 			{ status: 503 },
 		);
 
-	const record = await svc.getById(contributionId);
-	if (!record)
-		return NextResponse.json(
-			{ error: `contribution not found: ${contributionId}` },
-			{ status: 404 },
-		);
-	const commits = await svc.listCommits(contributionId);
-	return NextResponse.json({ contributionId, commits });
+	try {
+		const record = await svc.getById(contributionId);
+		if (!record)
+			return NextResponse.json(
+				{ error: `contribution not found: ${contributionId}` },
+				{ status: 404 },
+			);
+		const commits = await svc.listCommits(contributionId);
+		return NextResponse.json({ contributionId, commits });
+	} catch (e) {
+		return mapError(e);
+	}
 }
 
 export async function handleDiff(
@@ -431,23 +444,60 @@ export async function handleDiff(
 			{ status: 503 },
 		);
 
-	const record = await svc.getById(contributionId);
-	if (!record)
-		return NextResponse.json(
-			{ error: `contribution not found: ${contributionId}` },
-			{ status: 404 },
-		);
+	const parityLog = getContainer().log;
 	try {
+		const record = await svc.getById(contributionId);
+		if (!record)
+			return NextResponse.json(
+				{ error: `contribution not found: ${contributionId}` },
+				{ status: 404 },
+			);
 		const [entries, citations] = await Promise.all([
 			svc.diff(contributionId),
 			svc.diffCitations(contributionId),
 		]);
-		return NextResponse.json({
-			contributionId,
-			branch: record.branch,
-			entries,
-			citations,
-		});
+		let parity: Awaited<ReturnType<typeof svc.diffParity>> | undefined;
+		if (typeof svc.diffParity === "function") {
+			try {
+				parity = await svc.diffParity(contributionId, { entries, citations });
+				parityLog?.info(
+					{
+						event: EVENT_NAMES.KNOWLEDGE_CONTRIBUTIONS_DIFF_PARITY,
+						routeId: "knowledge.contributions.diff",
+						contributionId,
+						ok: parity.ok,
+						checkedEntries: parity.checkedEntries,
+						sameHubLinks: parity.sameHubLinks,
+						missingCitations: parity.missingCitations,
+						missingTargets: parity.missingTargets,
+						unlinkedCitations: parity.unlinkedCitations,
+						truncated: Boolean(parity.truncated),
+					},
+					EVENT_NAMES.KNOWLEDGE_CONTRIBUTIONS_DIFF_PARITY,
+				);
+			} catch (parityErr) {
+				const errorName =
+					parityErr instanceof Error ? parityErr.name : "UnknownError";
+				parityLog?.warn(
+					{
+						event: EVENT_NAMES.KNOWLEDGE_CONTRIBUTIONS_DIFF_PARITY_FAILED,
+						routeId: "knowledge.contributions.diff",
+						contributionId,
+						errorName,
+					},
+					EVENT_NAMES.KNOWLEDGE_CONTRIBUTIONS_DIFF_PARITY_FAILED,
+				);
+			}
+		}
+		return NextResponse.json(
+			ContributionDiffResponseSchema.parse({
+				contributionId,
+				branch: record.branch,
+				entries,
+				citations,
+				...(parity ? { parity } : {}),
+			}),
+		);
 	} catch (e) {
 		return mapError(e);
 	}
