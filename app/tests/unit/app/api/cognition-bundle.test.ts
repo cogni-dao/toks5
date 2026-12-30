@@ -11,23 +11,23 @@
  * @public
  */
 
+import { createHash } from "node:crypto";
 import {
 	GOALS_BOOTSTRAP_INSTRUCTION,
 	GOVERNING_ENTRY_TYPES,
 	resolveGoals,
 } from "@cogni/knowledge-store";
-import { describe, expect, it, vi } from "vitest";
-import { createHash } from "node:crypto";
 import { FakeKnowledgeStoreAdapter } from "@cogni/knowledge-store/adapters/fake";
-import {
-	governingFixture,
-	GOVERNING_FIXTURE_DOMAIN,
-} from "../../../fixtures/governing-index.js";
+import { describe, expect, it, vi } from "vitest";
 import {
 	renderBundleMarkdown,
 	SESSION_BOOTSTRAP_INVARIANTS,
 	SESSION_WATCH_GATE,
 } from "@/app/api/v1/cognition/_bundle";
+import {
+	GOVERNING_FIXTURE_DOMAIN,
+	governingFixture,
+} from "../../../fixtures/governing-index.js";
 
 const baseInput = {
 	node: "4ff8eac1-4eba-4ed0-931b-b1fe4f64713d",
@@ -73,7 +73,7 @@ describe("renderBundleMarkdown", () => {
 		expect(heading).toBe("# operator — Cogni Session Cognition");
 		expect(blank).toBe("");
 		expect(subtitle).toBe(
-			"> Coordinate code, deploys, and validation for Cogni nodes. · 1 skills · 1 domains · loaded 2026-06-16 19:31",
+			"> Coordinate code, deploys, and validation for Cogni nodes. · 0 skills · 1 governing · 1 domains · loaded 2026-06-16 19:31",
 		);
 		expect(spacer).toBe(">");
 		expect(delivered).toContain("node `4ff8eac1-4eba-4ed0-931b-b1fe4f64713d`");
@@ -121,9 +121,15 @@ describe("renderBundleMarkdown", () => {
 	});
 
 	it("leads the invariants with grounding in node knowledge", () => {
-		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toMatch(/^GROUND\. Never act on intuition\./);
-		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toContain("node-template-architect");
-		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toContain("write or refine that guide first");
+		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toMatch(
+			/^GROUND\. Never act on intuition\./,
+		);
+		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toContain(
+			"node-template-architect",
+		);
+		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toContain(
+			"write or refine that guide first",
+		);
 		expect(SESSION_BOOTSTRAP_INVARIANTS[0]).toContain("goals, their KPIs");
 		expect(SESSION_BOOTSTRAP_INVARIANTS[1]).toContain("names the KPI it moves");
 	});
@@ -303,7 +309,9 @@ describe("static platform discovery beside node-owned cognition (task.5309)", ()
 			"langfuse-eval-expert",
 		])
 			expect(markdown).toContain(`\`${id}\``);
-		expect(markdown).toContain("GET https://cognidao.org/api/v1/knowledge/{id}");
+		expect(markdown).toContain(
+			"GET https://cognidao.org/api/v1/knowledge/{id}",
+		);
 		for (const shelf of [
 			"use-access",
 			"use-ship",
@@ -531,7 +539,10 @@ it("serves a degraded bundle visibly with no ETag and no-store, and a hubless bu
 });
 
 describe("cognition route budgets and revalidation (bug.0018)", () => {
-	const call = async (headers: HeadersInit = {}, user: unknown = { id: "agent" }) => {
+	const call = async (
+		headers: HeadersInit = {},
+		user: unknown = { id: "agent" },
+	) => {
 		const { GET } = await import("@/app/api/v1/cognition/route");
 		const handler = GET as unknown as (...args: unknown[]) => Promise<Response>;
 		return handler(
@@ -589,4 +600,3 @@ describe("cognition route budgets and revalidation (bug.0018)", () => {
 		});
 	});
 });
-
