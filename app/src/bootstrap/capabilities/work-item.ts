@@ -178,7 +178,7 @@ export function createWorkItemCapability(
      */
     async read(id, options): Promise<(WorkItemInfo & ItemEnvelopeParts) | null> {
       const result = await list({ ids: [id], limit: 1 });
-      const item = result.items.map(toWorkItemInfo).find((entry) => entry.id === id);
+      const item = result.items.map((item) => toWorkItemInfo(item)).find((entry) => entry.id === id);
       if (!item) return null;
       // ONE_COMPOSITION: the same `composeItemEnvelope` and the same ports the HTTP facade wires.
       const store = deps.artifacts?.deps()?.artifacts;
@@ -202,14 +202,14 @@ export function createWorkItemCapability(
 
     async query(params): Promise<readonly WorkItemInfo[]> {
       const result = await list(params);
-      return withMoveReadings(result.items.map(toWorkItemInfo));
+      return withMoveReadings(result.items.map((item) => toWorkItemInfo(item)));
     },
 
     /** Paginated read: a complete backlog snapshot follows `nextCursor` to the end. */
     async queryPage(params) {
       const result = await list(params);
       return {
-        items: result.items.map(toWorkItemInfo),
+        items: result.items.map((item) => toWorkItemInfo(item)),
         ...(result.nextCursor !== undefined && {
           nextCursor: result.nextCursor,
         }),
